@@ -1,40 +1,37 @@
 name: Build APK
-
-on:
-  push:
-  workflow_dispatch:
-
+on: [push]
 jobs:
   build-android:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
+      - uses: actions/checkout@v4
       - name: Install dependencies
         run: |
           sudo apt update
-          sudo apt install -y git zip unzip autoconf autopoint automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev gettext
-          pip install --upgrade "Cython==0.29.37" setuptools virtualenv "buildozer==1.6.0"
-
-      # Sign every build with the same key. Otherwise each run creates a new one
-      # and the phone refuses to install the APK over the old version.
-      - name: Use the project's debug key
+          sudo apt install -y git zip unzip python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev cmake libffi-dev libssl-dev automake ant
+          pip install --user --upgrade Cython==0.29.33 virtualenv buildozer
+          pip install --user --upgrade python-for-android
+      # New: buildozer always picks the newest Android build-tools, even unfinished
+      # previews that can't be installed. So install fixed versions here instead.
+      # Ant comes from Ubuntu, because Apache's download server often drops connections.
+      - name: Install Android SDK
         run: |
-          mkdir -p ~/.android
-          cp debug.keystore ~/.android/debug.keystore
-
+          export JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64
+          P=~/.buildozer/android/platform
+          mkdir -p $P/android-sdk
+          ln -s /usr/share/ant $P/apache-ant-1.9.4
+          curl -fsSL --retry 5 --retry-all-errors -o /tmp/sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-6514223_latest.zip
+          unzip -q /tmp/sdk.zip -d $P/android-sdk
+          yes | $P/android-sdk/tools/bin/sdkmanager --sdk_root=$P/android-sdk "platform-tools" "build-tools;36.0.0" "platforms;android-34" > /dev/null
+          ls $P/android-sdk/build-tools/36.0.0/aidl $P/android-sdk/platforms/android-34/android.jar
       - name: Build APK
         run: |
-          export JAVA_HOME="$JAVA_HOME_17_X64"
-          buildozer -v android debug
-
+          export JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64
+          # New: same signing key every time, so updates install over the old app
+          mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
+          yes | buildozer -v android debug
       - name: Upload APK
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: package
           path: bin/*.apk
-          if-no-files-found: error
