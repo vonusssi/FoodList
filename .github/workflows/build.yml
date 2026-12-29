@@ -1,0 +1,40 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y git zip unzip autoconf autopoint automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev gettext
+          pip install --upgrade "Cython==0.29.37" setuptools virtualenv "buildozer==1.6.0"
+
+      # Sign every build with the same key. Otherwise each run creates a new one
+      # and the phone refuses to install the APK over the old version.
+      - name: Use the project's debug key
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+
+      - name: Build APK
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          buildozer -v android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: bin/*.apk
+          if-no-files-found: error
