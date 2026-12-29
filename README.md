@@ -5,7 +5,7 @@ A Kivy shopping-list app with recipes.
 - **Menu**: go to *Shopping List* or *Recipes*.
 - **Recipes**: list of saved recipes. *New* creates one; tap a recipe to edit or delete it.
   In the editor, type an ingredient and an optional quantity, press *Add* (or Enter),
-  tap an ingredient to remove it, then *Save*.
+  tap an ingredient to remove it, then *Save* .
 - **Shopping List**: tap an item to remove it. *+ Ingredient* adds a single item,
   *+ Recipe* adds all ingredients of a chosen recipe.
 - Back button / Esc goes back a screen.
